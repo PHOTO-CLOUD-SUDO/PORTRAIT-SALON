@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Portrait Salon — Book Your Session</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0c0a;
+    --surface: #161310;
+    --gold: #c9a84c;
+    --gold-dim: rgba(201,168,76,0.18);
+    --gold-border: rgba(201,168,76,0.35);
+    --ivory: #f0ebe0;
+    --muted: rgba(240,235,224,0.38);
+    --answer: #f0ebe0;
+    --progress-h: 2px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ivory);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: var(--progress-h);
+    background: var(--gold);
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    z-index: 100;
+    box-shadow: 0 0 12px rgba(201,168,76,0.5);
+  }
+
+  /* ── Top nav ── */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+  }
+
+  .nav-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 400;
+  }
+
+  .nav-step {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* ── Slides container ── */
+  .slides {
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Individual slide ── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 100px max(40px, 8vw);
+    max-width: 780px;
+    margin: 0 auto;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .slide.entering-from-below {
+    transform: translateX(-50%) translateY(60px);
+  }
+  .slide.entering-from-above {
+    transform: translateX(-50%) translateY(-60px);
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: all;
+  }
+  .slide.exiting-up {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-60px);
+  }
+  .slide.exiting-down {
+    opacity: 0;
+    transform: translateX(-50%) translateY(60px);
+  }
+
+  /* ── Question number ── */
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 400;
+  }
+
+  .q-number::after {
+    content: '→';
+    font-size: 13px;
+  }
+
+  /* ── Question text ── */
+  .q-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(26px, 4.5vw, 44px);
+    font-weight: 300;
+    line-height: 1.25;
+    color: var(--ivory);
+    margin-bottom: 10px;
+    max-width: 680px;
+  }
+
+  .q-text em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 400;
+  }
+
+  .q-sub {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    margin-bottom: 40px;
+    font-weight: 300;
+  }
+
+  /* ── Input styles ── */
+  .field-wrap {
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+  }
+
+  .field-wrap input,
+  .field-wrap textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--gold-border);
+    padding: 14px 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 300;
+    color: var(--answer);
+    outline: none;
+    caret-color: var(--gold);
+    transition: border-color 0.3s;
+    letter-spacing: 0.02em;
+  }
+
+  .field-wrap textarea {
+    resize: none;
+    height: 100px;
+    line-height: 1.5;
+  }
+
+  .field-wrap input::placeholder,
+  .field-wrap textarea::placeholder {
+    color: rgba(240,235,224,0.18);
+    font-style: italic;
+  }
+
+  .field-wrap input:focus,
+  .field-wrap textarea:focus {
+    border-bottom-color: var(--gold);
+  }
+
+  .field-underline {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 1.5px;
+    width: 0;
+    background: var(--gold);
+    transition: width 0.4s ease;
+    pointer-events: none;
+  }
+
+  .field-wrap input:focus ~ .field-underline,
+  .field-wrap textarea:focus ~ .field-underline {
+    width: 100%;
+  }
+
+  /* ── Choice pills ── */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 620px;
+  }
+
+  .choice {
+    cursor: pointer;
+    padding: 12px 22px;
+    border: 1px solid var(--gold-border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: all 0.22s ease;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold-dim);
+    opacity: 0;
+    transition: opacity 0.22s;
+  }
+
+  .choice:hover { color: var(--ivory); border-color: rgba(201,168,76,0.6); }
+  .choice:hover::before { opacity: 1; }
+
+  .choice.selected {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-dim);
+  }
+
+  /* Key letter badge */
+  .choice-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid currentColor;
+    font-size: 9px;
+    margin-right: 8px;
+    opacity: 0.6;
+  }
+
+  /* ── CTA button ── */
+  .btn-next {
+    margin-top: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--gold);
+    color: var(--bg);
+    border: none;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-next:hover { background: #d9b85c; transform: translateX(3px); }
+  .btn-next:active { transform: scale(0.97); }
+
+  .btn-next .arrow { font-size: 16px; transition: transform 0.2s; }
+  .btn-next:hover .arrow { transform: translateX(4px); }
+
+  .press-hint {
+    margin-top: 14px;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  /* ── Welcome slide special ── */
+  .welcome-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+
+  .welcome-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  .welcome-title em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--gold);
+  }
+
+  .welcome-sub {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    margin-bottom: 44px;
+    max-width: 440px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ── Thank you slide ── */
+  .thankyou-icon {
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: var(--gold);
+    margin-bottom: 32px;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,76,0.3); }
+    50% { box-shadow: 0 0 0 12px rgba(201,168,76,0); }
+  }
+
+  .thankyou-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(32px, 5vw, 54px);
+    font-weight: 300;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+
+  .thankyou-sub {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 400px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Bottom nav ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 32px;
+    right: 40px;
+    display: flex;
+    gap: 8px;
+    z-index: 50;
+  }
+
+  .nav-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--gold-border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .nav-btn:disabled { opacity: 0.2; cursor: default; }
+
+  /* ── Keyboard hint ── */
+  .keyboard-hint {
+    position: fixed;
+    bottom: 32px;
+    left: 40px;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    opacity: 0.4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .key-badge {
+    border: 1px solid currentColor;
+    padding: 2px 6px;
+    font-size: 9px;
+    border-radius: 2px;
+  }
+
+  /* ── Grain overlay ── */
+  .grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 200;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @media (max-width: 600px) {
+    .nav { padding: 20px 24px; }
+    .slide { padding: 90px 24px 80px; }
+    .bottom-nav { right: 24px; bottom: 24px; }
+    .keyboard-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-brand">The Portrait Salon</div>
+  <div class="nav-step" id="navStep"></div>
+</nav>
+
+<!-- Slides -->
+<div class="slides" id="slides">
+
+  <!-- 0: Welcome -->
+  <div class="slide active" data-index="0" data-type="welcome">
+    <div class="welcome-eyebrow">Port Harcourt · By Appointment Only</div>
+    <h1 class="welcome-title">I photograph<br><em>who you've become.</em></h1>
+    <p class="welcome-sub">This is your Portrait Salon experience. A few questions to understand you — and build the session around your image.</p>
+    <button class="btn-next" onclick="nextSlide()">
+      Begin &nbsp;<span class="arrow">→</span>
+    </button>
+  </div>
+
+  <!-- 1: First name -->
+  <div class="slide entering-from-below" data-index="1" data-type="input" data-key="firstName">
+    <div class="q-number">01</div>
+    <h2 class="q-text">What's your <em>first name?</em></h2>
+    <p class="q-sub">Let's keep this personal.</p>
+    <div class="field-wrap">
+      <input type="text" id="q-firstName" placeholder="Adaeze…" autocomplete="off" oninput="onInput(this)">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 2: Last name -->
+  <div class="slide entering-from-below" data-index="2" data-type="input" data-key="lastName">
+    <div class="q-number">02</div>
+    <h2 class="q-text" id="q2-title">And your <em>last name?</em></h2>
+    <div class="field-wrap">
+      <input type="text" id="q-lastName" placeholder="Okonkwo…" autocomplete="off" oninput="onInput(this)">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 3: Role -->
+  <div class="slide entering-from-below" data-index="3" data-type="input" data-key="role">
+    <div class="q-number">03</div>
+    <h2 class="q-text">What's your <em>title or role?</em></h2>
+    <p class="q-sub">Founder, Executive, Director — tell me who you are.</p>
+    <div class="field-wrap">
+      <input type="text" id="q-role" placeholder="Founder & CEO…" autocomplete="off" oninput="onInput(this)">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 4: Email -->
+  <div class="slide entering-from-below" data-index="4" data-type="input" data-key="email">
+    <div class="q-number">04</div>
+    <h2 class="q-text">Your <em>email address?</em></h2>
+    <p class="q-sub">We'll use this to confirm your booking.</p>
+    <div class="field-wrap">
+      <input type="email" id="q-email" placeholder="you@company.com" autocomplete="off" oninput="onInput(this)">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 5: Phone -->
+  <div class="slide entering-from-below" data-index="5" data-type="input" data-key="phone">
+    <div class="q-number">05</div>
+    <h2 class="q-text">Best <em>phone number</em> to reach you?</h2>
+    <div class="field-wrap">
+      <input type="tel" id="q-phone" placeholder="+234 …" autocomplete="off" oninput="onInput(this)">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 6: Session type -->
+  <div class="slide entering-from-below" data-index="6" data-type="choice" data-key="sessionType">
+    <div class="q-number">06</div>
+    <h2 class="q-text">What kind of <em>session</em> are you looking for?</h2>
+    <p class="q-sub">Choose one.</p>
+    <div class="choices">
+      <div class="choice" data-value="Executive Portrait" onclick="selectChoice(this, 'sessionType')">
+        <span class="choice-key">A</span>Executive Portrait
+      </div>
+      <div class="choice" data-value="Personal Brand" onclick="selectChoice(this, 'sessionType')">
+        <span class="choice-key">B</span>Personal Brand
+      </div>
+      <div class="choice" data-value="Women in Leadership" onclick="selectChoice(this, 'sessionType')">
+        <span class="choice-key">C</span>Women in Leadership
+      </div>
+      <div class="choice" data-value="Corporate / Event" onclick="selectChoice(this, 'sessionType')">
+        <span class="choice-key">D</span>Corporate / Event
+      </div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+  </div>
+
+  <!-- 7: Preferred date -->
+  <div class="slide entering-from-below" data-index="7" data-type="input" data-key="date">
+    <div class="q-number">07</div>
+    <h2 class="q-text">When would you like to <em>come in?</em></h2>
+    <p class="q-sub">Your preferred date — we'll confirm availability.</p>
+    <div class="field-wrap">
+      <input type="date" id="q-date" oninput="onInput(this)" style="color-scheme: dark;">
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Enter ↵</strong> to continue</p>
+  </div>
+
+  <!-- 8: Time slot -->
+  <div class="slide entering-from-below" data-index="8" data-type="choice" data-key="timeSlot">
+    <div class="q-number">08</div>
+    <h2 class="q-text">Preferred <em>time of day?</em></h2>
+    <div class="choices">
+      <div class="choice" data-value="Morning (9AM–12PM)" onclick="selectChoice(this, 'timeSlot')">
+        <span class="choice-key">A</span>Morning &nbsp;9AM–12PM
+      </div>
+      <div class="choice" data-value="Afternoon (12PM–3PM)" onclick="selectChoice(this, 'timeSlot')">
+        <span class="choice-key">B</span>Afternoon &nbsp;12–3PM
+      </div>
+      <div class="choice" data-value="Late Afternoon (3PM–6PM)" onclick="selectChoice(this, 'timeSlot')">
+        <span class="choice-key">C</span>Late Afternoon &nbsp;3–6PM
+      </div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+  </div>
+
+  <!-- 9: Intention -->
+  <div class="slide entering-from-below" data-index="9" data-type="input" data-key="intention">
+    <div class="q-number">09</div>
+    <h2 class="q-text">What's <em>driving</em> this session?</h2>
+    <p class="q-sub">Rebrand, speaking engagements, board profile, LinkedIn — tell me.</p>
+    <div class="field-wrap">
+      <textarea id="q-intention" placeholder="I'm relaunching my brand and need images that…" oninput="onInput(this)"></textarea>
+      <div class="field-underline"></div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+    <p class="press-hint">Press <strong>Shift + Enter</strong> for new line</p>
+  </div>
+
+  <!-- 10: How heard -->
+  <div class="slide entering-from-below" data-index="10" data-type="choice" data-key="source">
+    <div class="q-number">10</div>
+    <h2 class="q-text">How did you <em>find us?</em></h2>
+    <div class="choices">
+      <div class="choice" data-value="Instagram" onclick="selectChoice(this, 'source')">
+        <span class="choice-key">A</span>Instagram
+      </div>
+      <div class="choice" data-value="LinkedIn" onclick="selectChoice(this, 'source')">
+        <span class="choice-key">B</span>LinkedIn
+      </div>
+      <div class="choice" data-value="Referral" onclick="selectChoice(this, 'source')">
+        <span class="choice-key">C</span>Referral
+      </div>
+      <div class="choice" data-value="Google" onclick="selectChoice(this, 'source')">
+        <span class="choice-key">D</span>Google
+      </div>
+      <div class="choice" data-value="Other" onclick="selectChoice(this, 'source')">
+        <span class="choice-key">E</span>Other
+      </div>
+    </div>
+    <button class="btn-next" onclick="nextSlide()">OK <span class="arrow">→</span></button>
+  </div>
+
+  <!-- 11: Submit -->
+  <div class="slide entering-from-below" data-index="11" data-type="submit">
+    <div class="q-number">Almost done</div>
+    <h2 class="q-text">Ready to <em>reserve your seat</em> at the salon?</h2>
+    <p class="q-sub">We'll reach out within 24 hours to confirm everything.</p>
+    <button class="btn-next" onclick="submitForm()" style="padding: 16px 40px; font-size: 12px;">
+      Submit Booking &nbsp;<span class="arrow">→</span>
+    </button>
+  </div>
+
+  <!-- 12: Thank you -->
+  <div class="slide entering-from-below" data-index="12" data-type="thankyou">
+    <div class="thankyou-icon">✦</div>
+    <h2 class="thankyou-title">Your request<br>is <em style="color:var(--gold);font-style:italic">received.</em></h2>
+    <p class="thankyou-sub">We'll be in touch within 24 hours to confirm your Portrait Salon experience.<br><br>Prepare to be seen.</p>
+  </div>
+
+</div>
+
+<!-- Bottom nav -->
+<div class="bottom-nav" id="bottomNav">
+  <button class="nav-btn" id="btnUp" onclick="prevSlide()" title="Previous" disabled>↑</button>
+  <button class="nav-btn" id="btnDown" onclick="nextSlide()" title="Next">↓</button>
+</div>
+
+<!-- Keyboard hint -->
+<div class="keyboard-hint">
+  <span class="key-badge">↑</span>
+  <span class="key-badge">↓</span>
+  navigate
+</div>
+
+<script>
+  const TOTAL_QUESTIONS = 10;
+  let current = 0;
+  const answers = {};
+  const slides = document.querySelectorAll('.slide');
+
+  function getSlide(i) { return slides[i]; }
+
+  function updateProgress() {
+    const pct = current === 0 ? 0 : Math.min((current / (slides.length - 2)) * 100, 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    const isQ = current > 0 && current < slides.length - 2;
+    document.getElementById('navStep').textContent = isQ
+      ? `${current} of ${TOTAL_QUESTIONS}`
+      : '';
+  }
+
+  function goTo(next, direction) {
+    if (next < 0 || next >= slides.length) return;
+    const cur = getSlide(current);
+    const nxt = getSlide(next);
+
+    cur.classList.remove('active');
+    cur.classList.add(direction === 'forward' ? 'exiting-up' : 'exiting-down');
+
+    nxt.classList.remove('exiting-up', 'exiting-down', 'entering-from-below', 'entering-from-above');
+    nxt.classList.add(direction === 'forward' ? 'entering-from-below' : 'entering-from-above');
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        nxt.classList.remove('entering-from-below', 'entering-from-above');
+        nxt.classList.add('active');
+        setTimeout(() => {
+          cur.classList.remove('exiting-up', 'exiting-down');
+        }, 450);
+      });
+    });
+
+    current = next;
+    updateProgress();
+    updateNavBtns();
+
+    setTimeout(() => {
+      const input = nxt.querySelector('input, textarea');
+      if (input) input.focus();
+    }, 460);
+  }
+
+  function nextSlide() {
+    if (current === 1) {
+      const name = document.getElementById('q-firstName').value.trim();
+      if (name) {
+        document.getElementById('q2-title').innerHTML = `And your last name, <em>${name}?</em>`;
+      }
+    }
+    if (current < slides.length - 1) goTo(current + 1, 'forward');
+  }
+
+  function prevSlide() {
+    if (current > 0) goTo(current - 1, 'backward');
+  }
+
+  function updateNavBtns() {
+    const isLast = current >= slides.length - 1;
+    document.getElementById('btnUp').disabled = current === 0;
+    document.getElementById('btnDown').disabled = isLast;
+    document.getElementById('bottomNav').style.opacity = isLast ? '0' : '1';
+  }
+
+  function selectChoice(el, key) {
+    const group = el.closest('.choices');
+    group.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    answers[key] = el.dataset.value;
+    setTimeout(() => nextSlide(), 380);
+  }
+
+  function onInput(el) {
+    const slide = el.closest('.slide');
+    if (slide) answers[slide.dataset.key] = el.value;
+  }
+
+  // 🔴 Paste your Apps Script Web App URL here after deploying
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyoswsyYKQdJj1z8hGIyR2G-xlt_mvpdUHQa3DP2URUvBO3VO7iZQacLBKGsy7Rf9Xx/exec";
+
+  async function submitForm() {
+    // Collect all remaining inputs
+    slides.forEach(slide => {
+      const key = slide.dataset.key;
+      if (!key) return;
+      const inp = slide.querySelector('input, textarea');
+      if (inp && inp.value) answers[key] = inp.value;
+    });
+
+    // Show loading state on submit button
+    const submitBtn = getSlide(current).querySelector('.btn-next');
+    const originalHTML = submitBtn.innerHTML;
+    submitBtn.innerHTML = 'Sending… <span class="arrow">✦</span>';
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.7';
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // Apps Script requires no-cors
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(answers)
+      });
+      // no-cors means we can't read the response — but if it didn't throw, it went through
+      goTo(slides.length - 1, 'forward');
+    } catch (err) {
+      console.error('Submission error:', err);
+      submitBtn.innerHTML = 'Try again <span class="arrow">→</span>';
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      alert('Something went wrong. Please check your connection and try again.');
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    const slide = getSlide(current);
+    const type = slide.dataset.type;
+
+    if (e.key === 'Enter') {
+      if (type === 'textarea') return;
+      e.preventDefault();
+      if (type === 'submit') { submitForm(); return; }
+      nextSlide();
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'Tab') {
+      if (type !== 'input' && type !== 'submit') { e.preventDefault(); nextSlide(); }
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault(); prevSlide();
+    }
+
+    if (['a','b','c','d','e'].includes(e.key.toLowerCase())) {
+      const choices = slide.querySelectorAll('.choice');
+      const idx = e.key.toLowerCase().charCodeAt(0) - 97;
+      if (choices[idx]) choices[idx].click();
+    }
+  });
+
+  updateProgress();
+  updateNavBtns();
+</script>
+
+</body>
+</html>

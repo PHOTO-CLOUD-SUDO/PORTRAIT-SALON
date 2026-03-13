@@ -731,7 +731,6 @@
     if (slide) answers[slide.dataset.key] = el.value;
   }
 
-  // 🔴 Paste your Apps Script Web App URL here after deploying
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyoswsyYKQdJj1z8hGIyR2G-xlt_mvpdUHQa3DP2URUvBO3VO7iZQacLBKGsy7Rf9Xx/exec";
 
   async function submitForm() {
@@ -743,21 +742,23 @@
       if (inp && inp.value) answers[key] = inp.value;
     });
 
-    // Show loading state on submit button
     const submitBtn = getSlide(current).querySelector('.btn-next');
-    const originalHTML = submitBtn.innerHTML;
-    submitBtn.innerHTML = 'Sending… <span class="arrow">✦</span>';
+    submitBtn.innerHTML = 'Sending… <span class="arrow">✶</span>';
     submitBtn.disabled = true;
     submitBtn.style.opacity = '0.7';
+
+    // KEY FIX: send as URL-encoded, not JSON.
+    // With mode:"no-cors", the browser strips the body of JSON requests before
+    // they reach Google. URL-encoded is a "simple request" and goes through intact.
+    const body = new URLSearchParams(answers).toString();
 
     try {
       await fetch(APPS_SCRIPT_URL, {
         method: "POST",
-        mode: "no-cors", // Apps Script requires no-cors
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(answers)
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body
       });
-      // no-cors means we can't read the response — but if it didn't throw, it went through
       goTo(slides.length - 1, 'forward');
     } catch (err) {
       console.error('Submission error:', err);
